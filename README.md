@@ -113,6 +113,12 @@ Choose the `type` that matches your device. Each type links to its options and e
 
 Contact, smoke and leak sensors also work through the [Tuya Cloud fallback](#tuya-cloud-fallback), which covers sensors behind a gateway (such as Zigbee sensors).
 
+**Pets**
+
+| Device | `type` | In HomeKit |
+| --- | --- | --- |
+| Self-cleaning litter box (PetSnowy SNOW⁺, Tuya `msp`) | [`LitterBox`](https://github.com/adrianjagielak/homebridge-tuya-plus/blob/main/wiki/Supported-Device-Types.md#self-cleaning-litter-boxes) | Auto clean and Clean Now, cat detection, drawer-full / stuck-cat alert, drawer and cover sensors, light, child lock |
+
 ¹ Not in the Homebridge UI's type list yet. Add these in the UI's JSON config editor or in `config.json`.
 
 **Device not listed?** Most Tuya devices differ only in their data points, so pick the closest type and adjust it (see [Data points](#data-points-dps)). The [community device configs](https://github.com/adrianjagielak/homebridge-tuya-plus/blob/main/wiki/User-documented-device-config.md) collect setups other users have confirmed. If nothing fits, [open a New Device issue](https://github.com/adrianjagielak/homebridge-tuya-plus/issues/new?template=new-device.md).

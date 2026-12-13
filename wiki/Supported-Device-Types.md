@@ -33,6 +33,7 @@ If you are looking for verified configurations for your specific device, please 
 |Water Valve / Sprinkler|`watervalve`<sup>[more](#water-valves--single-sprinklers)</sup>|A single irrigation/shower/faucet valve with an optional run timer <small>([instructions](#water-valves--single-sprinklers))</small>|
 |Simple Dimmer (fixed brightness DP)|`SimpleDimmer2`<sup>[more](#simple-dimmers--wled-dimmers)</sup>|Variant of `SimpleDimmer` whose brightness is fixed to DP `3` <small>([instructions](#simple-dimmers--wled-dimmers))</small>|
 |Smart Switch|`Switch`<sup>[13](#switch)</sup>|Smart switches that just turn on and off <small>([instructions](#switch))</small>|
+|Self-cleaning Litter Box|`LitterBox`<sup>[more](#self-cleaning-litter-boxes)</sup>|Self-cleaning litter boxes (Tuya category `msp`, e.g. PetSnowy SNOW⁺) with cat detection, drawer-full / fault alerts and cleaning controls <small>([instructions](#self-cleaning-litter-boxes))</small>|
 
 
 
@@ -1514,3 +1515,98 @@ A single irrigation/shower/faucet valve exposed as a HomeKit Valve, with an opti
     "noTimer": false
 }
 ```
+
+### Self-cleaning Litter Boxes
+Self-cleaning litter boxes (Tuya category `msp`). Built against the PetSnowy SNOW⁺ (product id `bdfimkssp9ews36b`, protocol 3.4); other `msp` boxes may work with the data-point overrides below.
+
+One accessory, shown in HomeKit as an air purifier, with these services:
+
+|Service|HomeKit type|What it does|Turn off with|
+|:---|:---|:---|:---|
+|*name*|Air Purifier|The main tile. **On/off is auto clean** (DP 4): turning the tile off stops the box cleaning by itself after each visit. Shows *purifying* while cleaning, deodorizing or emptying, *idle* otherwise. Choosing **Manual** in the tile's mode starts a clean, then the mode snaps back to Auto.|—|
+|*name* Cat|Occupancy Sensor|Occupied while the status is `pet_into`. Shows a fault while any fault other than `trouble_removal` is set.|—|
+|*name* Alert|Leak Sensor|"Leak detected" while the drawer is full or a cat is stuck (`alertFaults`). A leak sensor is used because HomeKit alerts loudest for leaks (critical notifications, where your Home app offers them).|—|
+|*name* Drawer|Contact Sensor|Open while the drawer is out.|`noDrawerSensor`|
+|*name* Top Cover|Contact Sensor|Open while the top cover is off.|`noCoverSensor`|
+|*name* Light|Lightbulb|The box's light (DP 16).|`noLight`|
+|*name* Clean Now|Switch|Tap on to start a clean. Stays on while cleaning; the box turns it off when it's done. Turning it off does nothing.|`noCleanNow`|
+|*name* Do Not Disturb|Switch|Sleep / do-not-disturb mode (DP 10).|`noDoNotDisturb`|
+|*name* Child Lock|Switch|Locks the box's buttons (DP 104).|`noChildLock`|
+|*name* Deodorize|Switch|Tap on to run the deodorizer.|`noDeodorize`|
+|*name* Empty Litter|Switch|**Opt-in** (`showEmptyLitter`). Tap on to dump *all* the litter into the drawer.|—|
+|*name* Filter|Filter Maintenance|**Opt-in** (`showFilter`). Filter life from the days-left DP (102).|—|
+
+There is no litter-level sensor on this box, so none is exposed.
+
+```json5
+{
+    "name": "Litter Box",
+    "type": "LitterBox",
+    "manufacturer": "PetSnowy",
+    "model": "SNOW+",
+    "id": "<device id>",
+    "key": "<local key>",
+    "ip": "<device ip>",
+    "version": "3.4",
+
+    /* Additional parameters to override defaults only if needed */
+
+    /* Faults that raise the Alert (leak) sensor, by name or bit number:
+       top_cover_fault, drawer_fault, drawer_full, stuck_cat, checking_fault,
+       stay_long, trouble_removal. Default: ["drawer_full", "stuck_cat"] */
+    "alertFaults": ["drawer_full", "stuck_cat"],
+
+    /* Faults that don't mark the Cat sensor as faulted. trouble_removal flashes
+       for a few seconds every time the drawer or top cover goes back in.
+       Default: ["trouble_removal"] */
+    "ignoreFaults": ["trouble_removal"],
+
+    /* Status values that mean the cat is in the box. Default: ["pet_into"] */
+    "occupiedStatuses": ["pet_into"],
+
+    /* Status values that mean the box is cleaning. Default: ["cleaning"] */
+    "cleaningStatuses": ["cleaning"],
+
+    /* The child-lock DP reads false when locked on the SNOW+ (unconfirmed).
+       Set false if the Child Lock switch shows the opposite. Default: true */
+    "childLockInverted": true,
+
+    /* Hide services you don't want. Default: false for all */
+    "noCleanNow": false,
+    "noDoNotDisturb": false,
+    "noChildLock": false,
+    "noDeodorize": false,
+    "noLight": false,
+    "noDrawerSensor": false,
+    "noCoverSensor": false,
+
+    /* Add an Empty Litter switch. Destructive: one tap (or a scene) dumps all
+       the litter. Default: false */
+    "showEmptyLitter": false,
+
+    /* Add filter life. Off by default because the SNOW+ reports 0 days left,
+       which would always ask for a new filter. Default: false */
+    "showFilter": false,
+
+    /* Days of filter life that count as 100%. Default: 30 */
+    "filterLifeDays": 30,
+
+    /* Data points. Defaults shown */
+    "dpAutoClean": 4,
+    "dpManualClean": 9,
+    "dpSleep": 10,
+    "dpLight": 16,
+    "dpDeodorize": 17,   /* in the spec but never reported; 107 may be the real one */
+    "dpNotification": 21,
+    "dpFault": 22,
+    "dpStatus": 24,
+    "dpFilterDays": 102,
+    "dpChildLock": 104,
+    "dpEmptyLitter": 109
+}
+```
+
+Notes:
+- The box never reports its power DP (1), which is why the main tile's on/off is auto clean.
+- Faults (DP 22) and notifications (DP 21) are logged at debug with their names, and status changes with how long the previous one lasted (e.g. how long the cat stayed). An alert being raised or cleared is logged at info. Turn on Homebridge debug logging, or set `"debug": {"logDebugAsInfo": true}` on the platform, to see the rest.
+- A notification that repeats (e.g. two cleans in a row) only shows once: the box reports the same value again, which isn't a change.
