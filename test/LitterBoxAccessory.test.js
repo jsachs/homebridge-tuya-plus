@@ -68,7 +68,7 @@ function makeLitterBox(state = INITIAL_STATE, context = {}) {
 
 const subtypes = fixture => fixture.accessory.services.map(service => service.subtype).sort();
 
-const DEFAULT_SUBTYPES = ['alert', 'cat', 'childLock', 'cleanNow', 'deodorize', 'doNotDisturb', 'drawer', 'light', 'litterBox', 'topCover'];
+const DEFAULT_SUBTYPES = ['alert_drawer_full', 'alert_stuck_cat', 'cat', 'childLock', 'cleanNow', 'deodorize', 'doNotDisturb', 'drawer', 'light', 'litterBox', 'topCover'];
 
 // Momentary controls arm short reset timers; keep them off the real clock.
 beforeEach(() => {
@@ -94,7 +94,8 @@ describe('LitterBoxAccessory services', () => {
         expect(byName).toEqual({
             litterBox: [S.AirPurifier.UUID, 'Litter Box'],
             cat: [S.OccupancySensor.UUID, 'Litter Box Cat'],
-            alert: [S.LeakSensor.UUID, 'Litter Box Alert'],
+            alert_drawer_full: [S.LeakSensor.UUID, 'Litter Box Drawer Full'],
+            alert_stuck_cat: [S.LeakSensor.UUID, 'Litter Box Stuck Cat'],
             drawer: [S.ContactSensor.UUID, 'Litter Box Drawer'],
             topCover: [S.ContactSensor.UUID, 'Litter Box Top Cover'],
             light: [S.Lightbulb.UUID, 'Litter Box Light'],
@@ -119,12 +120,25 @@ describe('LitterBoxAccessory services', () => {
         expect(fixture.service('emptyLitter').displayName).toBe('Litter Box Empty Litter');
     });
 
+    test('alert sensors follow alertFaults, and the old single Alert sensor is removed', () => {
+        const fixture = makeLitterBox();
+        fixture.accessory.addService(S.LeakSensor, 'Litter Box Alert', 'alert');
+        const again = makeInstance(LitterBoxAccessory, INITIAL_STATE, {name: 'Litter Box', alertFaults: ['stuck_cat']});
+        again.accessory.services = fixture.accessory.services;
+        ['addService', 'getServiceById', 'getService', 'removeService'].forEach(method => {
+            again.accessory[method] = fixture.accessory[method];
+        });
+        again.instance._registerCharacteristics({...INITIAL_STATE});
+        const alerts = fixture.accessory.services.map(service => service.subtype).filter(subtype => subtype.startsWith('alert'));
+        expect(alerts).toEqual(['alert_stuck_cat']);
+    });
+
     test('disabled services are not created', () => {
         const fixture = makeLitterBox(INITIAL_STATE, {
             noLight: true, noDrawerSensor: true, noCoverSensor: true,
             noCleanNow: true, noDoNotDisturb: 'true', noChildLock: 1, noDeodorize: true,
         });
-        expect(subtypes(fixture)).toEqual(['alert', 'cat', 'litterBox']);
+        expect(subtypes(fixture)).toEqual(['alert_drawer_full', 'alert_stuck_cat', 'cat', 'litterBox']);
     });
 
     test('services switched off later are removed from the cached accessory', () => {
@@ -171,7 +185,7 @@ describe('LitterBoxAccessory missing data points', () => {
         expect(fixture.value('litterBox', C.CurrentAirPurifierState)).toBe(C.CurrentAirPurifierState.INACTIVE);
         expect(fixture.value('cat', C.OccupancyDetected)).toBe(0);
         expect(fixture.value('cat', C.StatusFault)).toBe(C.StatusFault.NO_FAULT);
-        expect(fixture.value('alert', C.LeakDetected)).toBe(0);
+        expect(fixture.value('alert_drawer_full', C.LeakDetected)).toBe(0);
         expect(fixture.value('drawer', C.ContactSensorState)).toBe(C.ContactSensorState.CONTACT_DETECTED);
         expect(fixture.value('childLock', C.On)).toBe(false);
         expect(fixture.value('filter', C.FilterChangeIndication)).toBe(C.FilterChangeIndication.FILTER_OK);
@@ -190,7 +204,7 @@ describe('LitterBoxAccessory missing data points', () => {
     test('reads report No Response while disconnected', async () => {
         const fixture = makeLitterBox();
         fixture.device.connected = false;
-        const read = fixture.char('alert', C.LeakDetected).onGet.mock.calls[0][0];
+        const read = fixture.char('alert_drawer_full', C.LeakDetected).onGet.mock.calls[0][0];
         expect(() => read()).toThrow(expect.objectContaining({hapStatus: -70402}));
     });
 });
@@ -221,34 +235,41 @@ describe('LitterBoxAccessory faults', () => {
     test('drawer full raises the alert and a general fault, and clears again', () => {
         const fixture = makeLitterBox();
         fixture.change({'22': 4});
-        expect(fixture.value('alert', C.LeakDetected)).toBe(C.LeakDetected.LEAK_DETECTED);
+        expect(fixture.value('alert_drawer_full', C.LeakDetected)).toBe(C.LeakDetected.LEAK_DETECTED);
         expect(fixture.value('cat', C.StatusFault)).toBe(C.StatusFault.GENERAL_FAULT);
         expect(fixture.platform.log.info).toHaveBeenCalledWith('Litter Box: alert raised: drawer_full');
         fixture.change({'22': 0});
-        expect(fixture.value('alert', C.LeakDetected)).toBe(C.LeakDetected.LEAK_NOT_DETECTED);
+        expect(fixture.value('alert_drawer_full', C.LeakDetected)).toBe(C.LeakDetected.LEAK_NOT_DETECTED);
         expect(fixture.value('cat', C.StatusFault)).toBe(C.StatusFault.NO_FAULT);
         expect(fixture.platform.log.info).toHaveBeenCalledWith('Litter Box: alert cleared: drawer_full');
     });
 
-    test('stuck cat raises the alert by default', () => {
+    test('stuck cat and drawer full have separate sensors', () => {
         const fixture = makeLitterBox();
         fixture.change({'22': 8});
-        expect(fixture.value('alert', C.LeakDetected)).toBe(1);
+        expect(fixture.value('alert_stuck_cat', C.LeakDetected)).toBe(1);
+        expect(fixture.value('alert_drawer_full', C.LeakDetected)).toBe(0);
+        fixture.change({'22': 4});
+        expect(fixture.value('alert_stuck_cat', C.LeakDetected)).toBe(0);
+        expect(fixture.value('alert_drawer_full', C.LeakDetected)).toBe(1);
+        fixture.change({'22': 12});
+        expect(fixture.value('alert_stuck_cat', C.LeakDetected)).toBe(1);
+        expect(fixture.value('alert_drawer_full', C.LeakDetected)).toBe(1);
     });
 
     test('an alert already present at startup is reported', () => {
         const fixture = makeLitterBox({...INITIAL_STATE, '22': 4});
-        expect(fixture.value('alert', C.LeakDetected)).toBe(1);
+        expect(fixture.value('alert_drawer_full', C.LeakDetected)).toBe(1);
         expect(fixture.platform.log.info).toHaveBeenCalledWith('Litter Box: alert raised: drawer_full');
     });
 
     test('the transient trouble_removal bit never raises anything by default', () => {
         const fixture = makeLitterBox();
         fixture.change({'22': 64});
-        expect(fixture.value('alert', C.LeakDetected)).toBe(0);
+        expect(fixture.value('alert_drawer_full', C.LeakDetected)).toBe(0);
         expect(fixture.value('cat', C.StatusFault)).toBe(C.StatusFault.NO_FAULT);
         expect(fixture.value('drawer', C.ContactSensorState)).toBe(C.ContactSensorState.CONTACT_DETECTED);
-        expect(fixture.char('alert', C.LeakDetected).updateValue).toHaveBeenCalledTimes(1);
+        expect(fixture.char('alert_drawer_full', C.LeakDetected).updateValue).toHaveBeenCalledTimes(1);
     });
 
     test('drawer and cover faults open their contact sensors and fault the cat sensor, without an alert', () => {
@@ -257,7 +278,7 @@ describe('LitterBoxAccessory faults', () => {
         expect(fixture.value('drawer', C.ContactSensorState)).toBe(C.ContactSensorState.CONTACT_NOT_DETECTED);
         expect(fixture.value('topCover', C.ContactSensorState)).toBe(C.ContactSensorState.CONTACT_DETECTED);
         expect(fixture.value('cat', C.StatusFault)).toBe(C.StatusFault.GENERAL_FAULT);
-        expect(fixture.value('alert', C.LeakDetected)).toBe(0);
+        expect(fixture.value('alert_drawer_full', C.LeakDetected)).toBe(0);
         fixture.change({'22': 1});
         expect(fixture.value('drawer', C.ContactSensorState)).toBe(C.ContactSensorState.CONTACT_DETECTED);
         expect(fixture.value('topCover', C.ContactSensorState)).toBe(C.ContactSensorState.CONTACT_NOT_DETECTED);
@@ -265,26 +286,29 @@ describe('LitterBoxAccessory faults', () => {
 
     test('alertFaults and ignoreFaults accept names, bit numbers and comma lists', () => {
         const fixture = makeLitterBox(INITIAL_STATE, {alertFaults: ['drawer_fault', '0'], ignoreFaults: 'trouble_removal, drawer_fault'});
+        expect(subtypes(fixture).filter(subtype => subtype.startsWith('alert_'))).toEqual(['alert_drawer_fault', 'alert_top_cover_fault']);
+        expect(fixture.service('alert_drawer_fault').displayName).toBe('Litter Box Drawer Open');
         fixture.change({'22': 4});
-        expect(fixture.value('alert', C.LeakDetected)).toBe(0);
+        expect(fixture.value('alert_drawer_fault', C.LeakDetected)).toBe(0);
         expect(fixture.value('cat', C.StatusFault)).toBe(1);
         fixture.change({'22': 2});
-        expect(fixture.value('alert', C.LeakDetected)).toBe(1);
+        expect(fixture.value('alert_drawer_fault', C.LeakDetected)).toBe(1);
         expect(fixture.value('cat', C.StatusFault)).toBe(0);
         fixture.change({'22': 1});
-        expect(fixture.value('alert', C.LeakDetected)).toBe(1);
+        expect(fixture.value('alert_drawer_fault', C.LeakDetected)).toBe(0);
+        expect(fixture.value('alert_top_cover_fault', C.LeakDetected)).toBe(1);
     });
 
     test('trouble_removal can be opted into alerts', () => {
         const fixture = makeLitterBox(INITIAL_STATE, {alertFaults: ['trouble_removal']});
         fixture.change({'22': 64});
-        expect(fixture.value('alert', C.LeakDetected)).toBe(1);
+        expect(fixture.value('alert_trouble_removal', C.LeakDetected)).toBe(1);
     });
 
     test('an empty alertFaults list keeps the default alerts', () => {
         const fixture = makeLitterBox(INITIAL_STATE, {alertFaults: []});
         fixture.change({'22': 4});
-        expect(fixture.value('alert', C.LeakDetected)).toBe(1);
+        expect(fixture.value('alert_drawer_full', C.LeakDetected)).toBe(1);
     });
 
     test('an unknown fault name is warned about once and ignored', () => {
@@ -292,14 +316,14 @@ describe('LitterBoxAccessory faults', () => {
         expect(fixture.platform.log.warn).toHaveBeenCalledTimes(1);
         expect(fixture.platform.log.warn.mock.calls[0][0]).toContain('litter_low');
         fixture.change({'22': 4});
-        expect(fixture.value('alert', C.LeakDetected)).toBe(1);
+        expect(fixture.value('alert_drawer_full', C.LeakDetected)).toBe(1);
     });
 
     test('an unreadable fault value keeps the last known faults', () => {
         const fixture = makeLitterBox();
         fixture.change({'22': 4});
         fixture.change({'22': 'garbage'});
-        expect(fixture.value('alert', C.LeakDetected)).toBe(1);
+        expect(fixture.value('alert_drawer_full', C.LeakDetected)).toBe(1);
         expect(fixture.platform.log.info).not.toHaveBeenCalledWith('Litter Box: alert cleared: drawer_full');
     });
 
@@ -481,7 +505,7 @@ describe('LitterBoxAccessory controls', () => {
         const fixture = makeLitterBox({'40': true, '50': 'pet_into', '60': 4}, {dpAutoClean: 40, dpStatus: '50', dpFault: 60, dpManualClean: 70});
         expect(fixture.value('litterBox', C.Active)).toBe(C.Active.ACTIVE);
         expect(fixture.value('cat', C.OccupancyDetected)).toBe(1);
-        expect(fixture.value('alert', C.LeakDetected)).toBe(1);
+        expect(fixture.value('alert_drawer_full', C.LeakDetected)).toBe(1);
         await fixture.char('cleanNow', C.On).onSet.mock.calls[0][0](true);
         expect(fixture.device.update).toHaveBeenCalledWith({'70': true});
     });
@@ -497,14 +521,16 @@ describe('LitterBoxAccessory controls', () => {
 describe('LitterBoxAccessory capture replay', () => {
     test('the captured sequence never raises an alert and never writes', () => {
         const fixture = makeLitterBox();
-        const leak = fixture.char('alert', C.LeakDetected);
+        const leaks = [fixture.char('alert_drawer_full', C.LeakDetected), fixture.char('alert_stuck_cat', C.LeakDetected)];
         const occupancy = [];
         SEQUENCE.forEach(step => {
             fixture.change(step.dps);
             occupancy.push(fixture.value('cat', C.OccupancyDetected));
         });
-        expect(leak.updateValue).toHaveBeenCalledTimes(1);
-        expect(leak.value).toBe(0);
+        leaks.forEach(leak => {
+            expect(leak.updateValue).toHaveBeenCalledTimes(1);
+            expect(leak.value).toBe(0);
+        });
         expect(occupancy.filter(value => value === 1)).toHaveLength(1);
         expect(fixture.value('cat', C.StatusFault)).toBe(0);
         expect(fixture.value('drawer', C.ContactSensorState)).toBe(0);

@@ -1525,7 +1525,7 @@ One accessory, shown in HomeKit as an air purifier, with these services:
 |:---|:---|:---|:---|
 |*name*|Air Purifier|The main tile. **On/off is auto clean** (DP 4): turning the tile off stops the box cleaning by itself after each visit. Shows *purifying* while cleaning, deodorizing or emptying, *idle* otherwise. Choosing **Manual** in the tile's mode starts a clean, then the mode snaps back to Auto.|—|
 |*name* Cat|Occupancy Sensor|Occupied while the status is `pet_into`. Shows a fault while any fault other than `trouble_removal` is set.|—|
-|*name* Alert|Leak Sensor|"Leak detected" while the drawer is full or a cat is stuck (`alertFaults`). A leak sensor is used because HomeKit alerts loudest for leaks (critical notifications, where your Home app offers them).|—|
+|*name* Drawer Full, *name* Stuck Cat|Leak Sensor|One sensor per fault in `alertFaults`, each showing "leak detected" while its fault is set, so the notification names the problem. Leak sensors are used because HomeKit alerts loudest for leaks (critical notifications, where your Home app offers them). Other faults are named *Top Cover Open*, *Drawer Open*, *Self-Check Fault*, *Long Stay* and *Recovering*.|`alertFaults`|
 |*name* Drawer|Contact Sensor|Open while the drawer is out.|`noDrawerSensor`|
 |*name* Top Cover|Contact Sensor|Open while the top cover is off.|`noCoverSensor`|
 |*name* Light|Lightbulb|The box's light (DP 16).|`noLight`|
@@ -1551,7 +1551,7 @@ There is no litter-level sensor on this box, so none is exposed.
 
     /* Additional parameters to override defaults only if needed */
 
-    /* Faults that raise the Alert (leak) sensor, by name or bit number:
+    /* Faults that get their own alert (leak) sensor, by name or bit number:
        top_cover_fault, drawer_fault, drawer_full, stuck_cat, checking_fault,
        stay_long, trouble_removal. Default: ["drawer_full", "stuck_cat"] */
     "alertFaults": ["drawer_full", "stuck_cat"],

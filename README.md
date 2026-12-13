@@ -117,7 +117,7 @@ Contact, smoke and leak sensors also work through the [Tuya Cloud fallback](#tuy
 
 | Device | `type` | In HomeKit |
 | --- | --- | --- |
-| Self-cleaning litter box (PetSnowy SNOW⁺, Tuya `msp`) | [`LitterBox`](https://github.com/adrianjagielak/homebridge-tuya-plus/blob/main/wiki/Supported-Device-Types.md#self-cleaning-litter-boxes) | Auto clean and Clean Now, cat detection, drawer-full / stuck-cat alert, drawer and cover sensors, light, child lock |
+| Self-cleaning litter box (PetSnowy SNOW⁺, Tuya `msp`) | [`LitterBox`](https://github.com/adrianjagielak/homebridge-tuya-plus/blob/main/wiki/Supported-Device-Types.md#self-cleaning-litter-boxes) | Auto clean and Clean Now, cat detection, separate drawer-full and stuck-cat alerts, drawer and cover sensors, light, child lock |
 
 ¹ Not in the Homebridge UI's type list yet. Add these in the UI's JSON config editor or in `config.json`.
 

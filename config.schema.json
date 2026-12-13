@@ -1487,8 +1487,8 @@
             },
             "alertFaults": {
               "type": "array",
-              "title": "Faults that raise the Alert (leak) sensor",
-              "description": "HomeKit sends a critical notification when any of these is set. Default: drawer_full, stuck_cat.",
+              "title": "Faults that get their own alert (leak) sensor",
+              "description": "Each fault listed gets a separate leak sensor, so HomeKit's critical notification names the problem. Default: drawer_full, stuck_cat.",
               "uniqueItems": true,
               "items": {"type": "string", "enum": ["top_cover_fault", "drawer_fault", "drawer_full", "stuck_cat", "checking_fault", "stay_long", "trouble_removal"]},
               "condition": {
