@@ -198,6 +198,10 @@
                 {
                   "title": "Irrigation System (Multi-Valve / Sprinkler)",
                   "enum": ["IrrigationSystem"]
+                },
+                {
+                  "title": "Self-cleaning Litter Box (PetSnowy SNOW+)",
+                  "enum": ["LitterBox"]
                 }
               ]
             },
@@ -557,7 +561,7 @@
             "noChildLock": {
               "type": "boolean",
               "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['AirConditioner', 'Convector', 'Dehumidifier'].includes(model.devices[arrayIndices].type);"
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['AirConditioner', 'Convector', 'Dehumidifier', 'LitterBox'].includes(model.devices[arrayIndices].type);"
               }
             },
             "minHumidity": {
@@ -885,7 +889,7 @@
               "type": "integer",
               "placeholder": "6",
               "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Convector', 'Dehumidifier'].includes(model.devices[arrayIndices].type);"
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['Convector', 'Dehumidifier', 'LitterBox'].includes(model.devices[arrayIndices].type);"
               }
             },
             "dpTemperatureDisplayUnits": {
@@ -994,7 +998,7 @@
               "type": "integer",
               "placeholder": "2",
               "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['GarageDoor'].includes(model.devices[arrayIndices].type);"
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['GarageDoor', 'LitterBox'].includes(model.devices[arrayIndices].type);"
               }
             },
             "statusOpen": {
@@ -1216,7 +1220,7 @@
               "type": "integer",
               "placeholder": 1,
               "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['RGBTWOutlet'].includes(model.devices[arrayIndices].type);"
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['RGBTWOutlet', 'LitterBox'].includes(model.devices[arrayIndices].type);"
               }
             },
             "dpBlindType": {
@@ -1406,6 +1410,192 @@
               "description": "Enum data-point reporting rainfall ('rain' / 'no_rain'), surfaced as a Leak Detected characteristic on the irrigation system so HomeKit can notify and automate on rain. Defaults to DP 49; if your controller doesn't report it, Leak Detected simply stays clear.",
               "condition": {
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['IrrigationSystem'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "dpAutoClean": {
+              "type": "integer",
+              "title": "Auto-clean data point",
+              "placeholder": "4",
+              "minimum": 1,
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "dpManualClean": {
+              "type": "integer",
+              "title": "Manual-clean data point",
+              "placeholder": "9",
+              "minimum": 1,
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "dpSleep": {
+              "type": "integer",
+              "title": "Do-not-disturb data point",
+              "placeholder": "10",
+              "minimum": 1,
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "dpDeodorize": {
+              "type": "integer",
+              "title": "Deodorize data point",
+              "placeholder": "17",
+              "minimum": 1,
+              "description": "The SNOW+ lists 17 in its spec but never reports it; 107 may be the real one.",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "dpNotification": {
+              "type": "integer",
+              "title": "Notification (event) data point",
+              "placeholder": "21",
+              "minimum": 1,
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "dpFault": {
+              "type": "integer",
+              "title": "Fault data point",
+              "placeholder": "22",
+              "minimum": 1,
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "dpFilterDays": {
+              "type": "integer",
+              "title": "Filter days-left data point",
+              "placeholder": "102",
+              "minimum": 1,
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "dpEmptyLitter": {
+              "type": "integer",
+              "title": "Empty-litter data point",
+              "placeholder": "109",
+              "minimum": 1,
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "alertFaults": {
+              "type": "array",
+              "title": "Faults that raise the Alert (leak) sensor",
+              "description": "HomeKit sends a critical notification when any of these is set. Default: drawer_full, stuck_cat.",
+              "uniqueItems": true,
+              "items": {"type": "string", "enum": ["top_cover_fault", "drawer_fault", "drawer_full", "stuck_cat", "checking_fault", "stay_long", "trouble_removal"]},
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "ignoreFaults": {
+              "type": "array",
+              "title": "Faults that don't mark the Cat sensor as faulted",
+              "description": "Default: trouble_removal, which flashes for a few seconds whenever the drawer or top cover goes back in.",
+              "uniqueItems": true,
+              "items": {"type": "string", "enum": ["top_cover_fault", "drawer_fault", "drawer_full", "stuck_cat", "checking_fault", "stay_long", "trouble_removal"]},
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "occupiedStatuses": {
+              "type": "array",
+              "title": "Status values that mean the cat is in the box",
+              "description": "Default: pet_into.",
+              "items": {"type": "string"},
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "cleaningStatuses": {
+              "type": "array",
+              "title": "Status values that mean the box is cleaning",
+              "description": "Default: cleaning.",
+              "items": {"type": "string"},
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "childLockInverted": {
+              "type": "boolean",
+              "title": "Child-lock data point is inverted (false = locked)",
+              "default": true,
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "noCleanNow": {
+              "type": "boolean",
+              "title": "Hide the Clean Now switch",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "noDoNotDisturb": {
+              "type": "boolean",
+              "title": "Hide the Do Not Disturb switch",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "noDeodorize": {
+              "type": "boolean",
+              "title": "Hide the Deodorize switch",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "noLight": {
+              "type": "boolean",
+              "title": "Hide the light",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "noDrawerSensor": {
+              "type": "boolean",
+              "title": "Hide the Drawer contact sensor",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "noCoverSensor": {
+              "type": "boolean",
+              "title": "Hide the Top Cover contact sensor",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "showEmptyLitter": {
+              "type": "boolean",
+              "title": "Show an Empty Litter switch",
+              "description": "Dumps ALL the litter into the drawer. Off by default because one tap (or a scene) is destructive.",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "showFilter": {
+              "type": "boolean",
+              "title": "Show the filter life",
+              "description": "Off by default: the SNOW+ reports 0 days left, which would always show 'replace filter'.",
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
+              }
+            },
+            "filterLifeDays": {
+              "type": "integer",
+              "title": "Filter life in days (100%)",
+              "placeholder": "30",
+              "minimum": 1,
+              "condition": {
+                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type) && model.devices[arrayIndices].showFilter;"
               }
             }
           }
