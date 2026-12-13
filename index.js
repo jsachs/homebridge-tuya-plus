@@ -36,6 +36,7 @@ const PercentBlindsAccessory = require('./lib/PercentBlindsAccessory');
 const ContactSensorAccessory = require('./lib/ContactSensorAccessory');
 const SmokeSensorAccessory = require('./lib/SmokeSensorAccessory');
 const LeakSensorAccessory = require('./lib/LeakSensorAccessory');
+const LitterBoxAccessory = require('./lib/LitterBoxAccessory');
 
 const PLUGIN_NAME = 'homebridge-tuya-plus';
 const PLATFORM_NAME = 'TuyaLan';
@@ -78,6 +79,7 @@ const CLASS_DEF = {
   contactsensor: ContactSensorAccessory,
   smokesensor: SmokeSensorAccessory,
   leaksensor: LeakSensorAccessory,
+  litterbox: LitterBoxAccessory,
 };
 
 let Characteristic,
