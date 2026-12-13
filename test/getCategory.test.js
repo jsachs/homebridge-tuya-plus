@@ -65,6 +65,10 @@ describe('getCategory()', () => {
         expect(CLASS_DEF.oildiffuser.getCategory(Categories)).toBe(Categories.AIR_DEHUMIDIFIER);
     });
 
+    test('LitterBox is a sensor, as it exposes only sensors', () => {
+        expect(CLASS_DEF.litterbox.getCategory(Categories)).toBe(Categories.SENSOR);
+    });
+
     test('BaseAccessory falls back to OTHER for a missing override', () => {
         const BaseAccessory = require('../lib/BaseAccessory');
         expect(BaseAccessory.getCategory(Categories)).toBe(Categories.OTHER);
