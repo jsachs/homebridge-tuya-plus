@@ -1578,6 +1578,5 @@ There is no litter-level sensor on this box, so none is exposed.
 
 Notes:
 - Nothing in HomeKit can change the box: there are no switches, and the plugin never writes to the device.
-- Upgrading from the earlier build, which had an air-purifier tile, a light and switches: its HomeKit category changes from air purifier to sensor, so on the first start Homebridge replaces the accessory, and you may need to set its room and automations again. The old services are removed in any case. Options that only served them (`dpAutoClean`, `noCleanNow`, `showEmptyLitter` and the like) are ignored and can be deleted from your config.
 - Faults (DP 22) and notifications (DP 21) are logged at debug with their names, and status changes with how long the previous one lasted (e.g. how long the cat stayed). An alert being raised or cleared is logged at info. Turn on Homebridge debug logging, or set `"debug": {"logDebugAsInfo": true}` on the platform, to see the rest.
 - A notification that repeats (e.g. two cleans in a row) only shows once: the box reports the same value again, which isn't a change.
