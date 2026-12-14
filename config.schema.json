@@ -996,7 +996,7 @@
             },
             "dpStatus": {
               "type": "integer",
-              "placeholder": "2",
+              "description": "Defaults: 24 for PetSnowy SNOW+, 2 for generic garage doors. Garage door presets supply their own defaults.",
               "condition": {
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['GarageDoor', 'LitterBox'].includes(model.devices[arrayIndices].type);"
               }
@@ -1412,15 +1412,6 @@
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['IrrigationSystem'].includes(model.devices[arrayIndices].type);"
               }
             },
-            "dpNotification": {
-              "type": "integer",
-              "title": "Notification (event) data point",
-              "placeholder": "21",
-              "minimum": 1,
-              "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
-              }
-            },
             "dpFault": {
               "type": "integer",
               "title": "Fault data point",
@@ -1430,19 +1421,10 @@
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
               }
             },
-            "dpFilterDays": {
-              "type": "integer",
-              "title": "Filter days-left data point",
-              "placeholder": "102",
-              "minimum": 1,
-              "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
-              }
-            },
             "alertFaults": {
               "type": "array",
               "title": "Faults that get their own alert (leak) sensor",
-              "description": "Each fault listed gets a separate leak sensor, so HomeKit's critical notification names the problem. Default: drawer_full, stuck_cat.",
+              "description": "Each selected fault has its own HomeKit leak sensor. Default: drawer_full, stuck_cat.",
               "uniqueItems": true,
               "items": {"type": "string", "enum": ["top_cover_fault", "drawer_fault", "drawer_full", "stuck_cat", "checking_fault", "stay_long", "trouble_removal"]},
               "condition": {
@@ -1480,23 +1462,6 @@
               "title": "Hide the Top Cover contact sensor",
               "condition": {
                 "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
-              }
-            },
-            "showFilter": {
-              "type": "boolean",
-              "title": "Show the filter life",
-              "description": "Off by default: the SNOW+ reports 0 days left, which would always show 'replace filter'.",
-              "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type);"
-              }
-            },
-            "filterLifeDays": {
-              "type": "integer",
-              "title": "Filter life in days (100%)",
-              "placeholder": "30",
-              "minimum": 1,
-              "condition": {
-                "functionBody": "return model.devices && model.devices[arrayIndices] && ['LitterBox'].includes(model.devices[arrayIndices].type) && model.devices[arrayIndices].showFilter;"
               }
             }
           }

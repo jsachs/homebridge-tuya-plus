@@ -110,14 +110,9 @@ Choose the `type` that matches your device. Each type links to its options and e
 | Door or window contact sensor | [`ContactSensor`](https://github.com/adrianjagielak/homebridge-tuya-plus/blob/main/wiki/Cloud-Sensors.md) | Open/closed and battery |
 | Smoke detector | [`SmokeSensor`](https://github.com/adrianjagielak/homebridge-tuya-plus/blob/main/wiki/Cloud-Sensors.md) | Smoke alarm and battery |
 | Water leak or gas detector | [`LeakSensor`](https://github.com/adrianjagielak/homebridge-tuya-plus/blob/main/wiki/Cloud-Sensors.md) | Leak alarm and battery |
+| Self-cleaning litter box (PetSnowy SNOW⁺, Tuya `msp`) | [`LitterBox`](https://github.com/adrianjagielak/homebridge-tuya-plus/blob/main/wiki/Supported-Device-Types.md#self-cleaning-litter-boxes) | Cat occupancy, separate drawer-full and stuck-cat alerts, drawer and cover contacts |
 
 Contact, smoke and leak sensors also work through the [Tuya Cloud fallback](#tuya-cloud-fallback), which covers sensors behind a gateway (such as Zigbee sensors).
-
-**Pets**
-
-| Device | `type` | In HomeKit |
-| --- | --- | --- |
-| Self-cleaning litter box (PetSnowy SNOW⁺, Tuya `msp`) | [`LitterBox`](https://github.com/adrianjagielak/homebridge-tuya-plus/blob/main/wiki/Supported-Device-Types.md#self-cleaning-litter-boxes) | Sensors only (read-only): cat detection, separate drawer-full and stuck-cat alerts, drawer and cover sensors |
 
 ¹ Not in the Homebridge UI's type list yet. Add these in the UI's JSON config editor or in `config.json`.
 

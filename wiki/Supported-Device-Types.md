@@ -33,7 +33,7 @@ If you are looking for verified configurations for your specific device, please 
 |Water Valve / Sprinkler|`watervalve`<sup>[more](#water-valves--single-sprinklers)</sup>|A single irrigation/shower/faucet valve with an optional run timer <small>([instructions](#water-valves--single-sprinklers))</small>|
 |Simple Dimmer (fixed brightness DP)|`SimpleDimmer2`<sup>[more](#simple-dimmers--wled-dimmers)</sup>|Variant of `SimpleDimmer` whose brightness is fixed to DP `3` <small>([instructions](#simple-dimmers--wled-dimmers))</small>|
 |Smart Switch|`Switch`<sup>[13](#switch)</sup>|Smart switches that just turn on and off <small>([instructions](#switch))</small>|
-|Self-cleaning Litter Box|`LitterBox`<sup>[more](#self-cleaning-litter-boxes)</sup>|Self-cleaning litter boxes (Tuya category `msp`, e.g. PetSnowy SNOW⁺) with cat detection, drawer-full / fault alerts and drawer / cover sensors (sensors only, read-only) <small>([instructions](#self-cleaning-litter-boxes))</small>|
+|Self-cleaning Litter Box|`LitterBox`<sup>[more](#self-cleaning-litter-boxes)</sup>|Read-only cat occupancy, drawer-full and stuck-cat alerts, and drawer and cover contacts for the PetSnowy SNOW⁺ <small>([instructions](#self-cleaning-litter-boxes))</small>|
 
 
 
@@ -1529,19 +1529,17 @@ A single irrigation/shower/faucet valve exposed as a HomeKit Valve, with an opti
 ```
 
 ### Self-cleaning Litter Boxes
-Self-cleaning litter boxes (Tuya category `msp`). Built against the PetSnowy SNOW⁺ (product id `bdfimkssp9ews36b`, protocol 3.4); other `msp` boxes may work with the data-point overrides below.
+The `LitterBox` type exposes the PetSnowy SNOW⁺ (Tuya category `msp`, product ID `bdfimkssp9ews36b`) as one read-only HomeKit accessory over the LAN. Cleaning and other controls stay in the device app.
 
-**Sensors only.** This type is read-only: it never sends the box a command, so cleaning, the light, do-not-disturb, the child lock and so on stay in the Tuya / PetSnowy app. One accessory, shown in HomeKit as a sensor, with these services:
+|Service|HomeKit type|What it shows|
+|:---|:---|:---|
+|Cat|Occupancy Sensor|Occupied while the box reports `pet_into`. The sensor also reports a general fault when the fault bitmap has an active bit other than the brief recovery flag.|
+|Drawer Full|Leak Sensor|A full waste drawer.|
+|Stuck Cat|Leak Sensor|The box's stuck-cat alarm.|
+|Drawer|Contact Sensor|Open while the drawer is out.|
+|Top Cover|Contact Sensor|Open while the cover is off.|
 
-|Service|HomeKit type|What it does|Turn off with|
-|:---|:---|:---|:---|
-|*name* Cat|Occupancy Sensor|The main tile. Occupied while the status is `pet_into`. Shows a fault while any fault other than `trouble_removal` is set.|—|
-|*name* Drawer Full, *name* Stuck Cat|Leak Sensor|One sensor per fault in `alertFaults`, each showing "leak detected" while its fault is set, so the notification names the problem. Leak sensors are used because HomeKit alerts loudest for leaks (critical notifications, where your Home app offers them). Other faults are named *Top Cover Open*, *Drawer Open*, *Self-Check Fault*, *Long Stay* and *Recovering*.|`alertFaults`|
-|*name* Drawer|Contact Sensor|Open while the drawer is out.|`noDrawerSensor`|
-|*name* Top Cover|Contact Sensor|Open while the top cover is off.|`noCoverSensor`|
-|*name* Filter|Filter Maintenance|**Opt-in** (`showFilter`). Filter life from the days-left DP (102).|—|
-
-There is no litter-level sensor on this box, so none is exposed.
+The two leak sensors give each alert its own name in Apple Home. To receive notifications, enable Activity Notifications for the relevant sensors in the Home app. This model's data points provide no litter-level reading.
 
 ```json5
 {
@@ -1552,43 +1550,19 @@ There is no litter-level sensor on this box, so none is exposed.
     "id": "<device id>",
     "key": "<local key>",
     "ip": "<device ip>",
-    "version": "3.4",
-
-    /* Additional parameters to override defaults only if needed */
-
-    /* Faults that get their own alert (leak) sensor, by name or bit number:
-       top_cover_fault, drawer_fault, drawer_full, stuck_cat, checking_fault,
-       stay_long, trouble_removal. Default: ["drawer_full", "stuck_cat"] */
-    "alertFaults": ["drawer_full", "stuck_cat"],
-
-    /* Faults that don't mark the Cat sensor as faulted. trouble_removal flashes
-       for a few seconds every time the drawer or top cover goes back in.
-       Default: ["trouble_removal"] */
-    "ignoreFaults": ["trouble_removal"],
-
-    /* Status values that mean the cat is in the box. Default: ["pet_into"] */
-    "occupiedStatuses": ["pet_into"],
-
-    /* Hide sensors you don't want. Default: false for both */
-    "noDrawerSensor": false,
-    "noCoverSensor": false,
-
-    /* Add filter life. Off by default because the SNOW+ reports 0 days left,
-       which would always ask for a new filter. Default: false */
-    "showFilter": false,
-
-    /* Days of filter life that count as 100%. Default: 30 */
-    "filterLifeDays": 30,
-
-    /* Data points. Defaults shown */
-    "dpNotification": 21,
-    "dpFault": 22,
-    "dpStatus": 24,
-    "dpFilterDays": 102
+    "version": "3.4"
 }
 ```
 
-Notes:
-- Nothing in HomeKit can change the box: there are no switches, and the plugin never writes to the device.
-- Faults (DP 22) and notifications (DP 21) are logged at debug with their names, and status changes with how long the previous one lasted (e.g. how long the cat stayed). An alert being raised or cleared is logged at info. Turn on Homebridge debug logging, or set `"debug": {"logDebugAsInfo": true}` on the platform, to see the rest.
-- A notification that repeats (e.g. two cleans in a row) only shows once: the box reports the same value again, which isn't a change.
+The above config uses DP 22 (`fault`) and DP 24 (`status`). The Homebridge settings offer these optional overrides.
+
+|Option|Default|Purpose|
+|:---|:---|:---|
+|`dpFault`|`22`|Fault bitmap DP.|
+|`dpStatus`|`24`|Operating status DP.|
+|`occupiedStatuses`|`["pet_into"]`|Status values that mean the box is occupied.|
+|`alertFaults`|`["drawer_full", "stuck_cat"]`|Faults that get individual leak sensors.|
+|`ignoreFaults`|`["trouble_removal"]`|Faults excluded from the Cat sensor's general fault.|
+|`noDrawerSensor`, `noCoverSensor`|`false`|Hide either contact sensor.|
+
+Fault codes in bit order are `top_cover_fault`, `drawer_fault`, `drawer_full`, `stuck_cat`, `checking_fault`, `stay_long` and `trouble_removal`. The first two and the brief recovery flag were observed on a SNOW⁺ using LAN protocol 3.4. The dedicated drawer-full and stuck-cat mappings come from the Tuya device model. To record incoming data points in Homebridge, enable debug logging or use the platform's `debug.logStateChanges` setting.

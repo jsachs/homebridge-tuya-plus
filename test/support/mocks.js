@@ -55,8 +55,6 @@ const HAP = {
         ProgrammableSwitchEvent: { SINGLE_PRESS: 0 },
         PM2_5Density: { UUID: 'C1' },
         StatusFault: { UUID: '77', NO_FAULT: 0, GENERAL_FAULT: 1 },
-        FilterChangeIndication: { UUID: 'AC', FILTER_OK: 0, CHANGE_FILTER: 1 },
-        FilterLifeLevel: { UUID: 'AB' },
     },
     Service: {
         Lightbulb: { UUID: '43' },
